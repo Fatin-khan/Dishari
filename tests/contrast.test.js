@@ -23,17 +23,27 @@ function contrastRatio(foreground, background) {
 
 function lightToken(name) {
   const match = css.match(
-    new RegExp(`^\\s*--${name}:\\s*light-dark\\((#[a-f\\d]{6}),\\s*(#[a-f\\d]{6})\\)`, "im"),
+    new RegExp(`^\\s*--${name}\\s*:\\s*light-dark\\((#[a-f\\d]{6}),\\s*(#[a-f\\d]{6})\\)`, "im"),
   );
 
   assert.ok(match, `Missing or invalid light-dark token: --${name}`);
   return { light: match[1], dark: match[2] };
 }
 
+function cssToken(name) {
+  const match = css.match(
+    new RegExp(`^\\s*--${name}\\s*:\\s*(#[a-f\\d]{6})\\s*;`, "im"),
+  );
+
+  assert.ok(match, `Missing or invalid CSS color token: --${name}`);
+  return match[1];
+}
+
 test("light-theme accent meets WCAG AA on page and tinted surfaces", () => {
   const accent = lightToken("accent");
+  const backgrounds = [lightToken("bg").light, lightToken("tint").light];
 
-  for (const background of ["#fbfdfb", "#f2faf4"]) {
+  for (const background of backgrounds) {
     assert.ok(
       contrastRatio(accent.light, background) >= 4.5,
       `${accent.light} on ${background} fails WCAG AA`,
@@ -43,12 +53,13 @@ test("light-theme accent meets WCAG AA on page and tinted surfaces", () => {
   assert.equal(accent.dark, "#4fc777");
 });
 
-test("light-theme brand meets WCAG AA with white button text", () => {
+test("light-theme brand meets WCAG AA with on-brand text", () => {
   const brand = lightToken("brand");
+  const foreground = cssToken("on-brand");
 
   assert.ok(
-    contrastRatio("#ffffff", brand.light) >= 4.5,
-    `White text on ${brand.light} fails WCAG AA`,
+    contrastRatio(foreground, brand.light) >= 4.5,
+    `${foreground} on ${brand.light} fails WCAG AA`,
   );
 
   assert.equal(brand.dark, "#078a35");
